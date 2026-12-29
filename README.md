@@ -191,13 +191,46 @@ rata-rata latensi, dan ukuran berkas per pasangan model+aktivitas.
    arm64-v8a/armeabi-v7a/x86/x86_64, dan hanya ada satu `uses-permission`
    (izin internal `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`).
 
+### Hasil uji di perangkat fisik
+
+Perangkat: **motorola moto g57 power** (`mumba`), Android 16, arm64-v8a.
+APK dipasang dengan `adb install -r` (sukses). Emulator tidak dipakai.
+
+- Keempat model dimuat dari assets dengan mmap dan lolos verifikasi tensor
+  (logcat tag `ModelRunner`):
+  - `Conv1D float32`: FLOAT32 `[1,128,6]` 3072 B → FLOAT32 `[1,6]` 24 B
+  - `Separable float32`: FLOAT32 `[1,128,6]` 3072 B → FLOAT32 `[1,6]` 24 B
+  - `Separable 8x8`: INT8 `[1,128,6]` 768 B skala `0.07784896` zp `-23` →
+    INT8 `[1,6]` 6 B skala `0.00390625` zp `-128`
+  - `Separable 16x8`: INT16 `[1,128,6]` 1536 B skala `3.05277E-4` zp `0` →
+    INT16 `[1,6]` 12 B skala `3.0517578E-5` zp `0`
+- Sesi nyata berjalan: laju sampling terbaca **acc 50,1 Hz / giro 50,1 Hz**,
+  hitungan jendela terus bertambah (satu sesi 67 jendela), probabilitas 6 kelas
+  dan prediksi mentah vs terhaluskan tampil.
+- Latensi rata-rata per model dari ringkasan aplikasi: Conv1D float32 0,9 ms,
+  Separable float32 0,8 ms, Separable 8x8 0,6 ms, Separable 16x8 3,3 ms.
+- Peringatan orientasi aktif saat HP diletakkan di meja dengan aktivitas
+  sebenarnya "Berdiri" (`acc_x` = -0,79 g, jadi `|acc_x| > 0,6`; pada sesi
+  lain `acc_x` = -0,33 g dan peringatan muncul) — jalur peringatan terbukti.
+- Pemilih model/aktivitas terkunci saat sesi berjalan (tombol Mulai nonaktif).
+- CSV 132 baris berhasil ditulis ke `cacheDir/exports/` dan tombol Ekspor
+  membuka chooser berbagi Android; header 16 kolom diverifikasi dari berkas.
+- Dialog konfirmasi "Hapus ringkasan?" muncul dan bisa dibatalkan.
+
+Catatan penting: semua sesi di atas dilakukan dengan HP **diam di meja**, jadi
+predominan "Berbaring" dan benar 0/67 untuk ground truth "Berdiri". Angka itu
+menguji jalur teknis (sensor → resampling → jendela → inferensi → CSV), **bukan
+akurasi lapangan**. Akurasi harus diukur dengan HP dipakai sesuai orientasi
+pada tabel urutan pengujian di atas.
+
 ## Keterbatasan
 
-- **Belum diuji di perangkat fisik.** Emulator tidak dipakai. Semua klaim
-  akurasi/latensi lapangan harus diukur ulang di HP; angka di ringkasan hanya
-  berasal dari sesi yang benar-benar dijalankan pengguna.
-- Verifikasi tensor saat runtime baru terbukti lewat logika kode + unit test
-  konstanta; eksekusi interpreter sebenarnya belum dijalankan di perangkat.
+- **Akurasi lapangan belum diukur.** Uji di perangkat baru membuktikan jalur
+  teknis (model termuat, sensor 50 Hz, inferensi jalan, CSV keluar). Belum ada
+  pengujian dengan HP dipakai sesuai orientasi untuk menilai akurasi keempat
+  model.
+- Hanya diuji pada satu perangkat (moto g57 power, Android 16, arm64-v8a).
+  Belum diuji di Android 7–15 (minSdk 24) maupun arsitektur lain.
 - Akurasi sesi dihitung dari prediksi **terhaluskan** (rata-rata 5 jendela);
   prediksi mentah tetap tampil di layar dan di CSV.
 - Celah data sensor lebih dari ±0,5 detik tetap diinterpolasi linear; bagian itu
