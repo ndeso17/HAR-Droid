@@ -94,6 +94,15 @@ cd android
 
 Hasil: `android/app/build/outputs/apk/debug/app-debug.apk`.
 
+Untuk APK rilis bertanda tangan, buat `android/keystore.properties` (tidak ikut
+Git) berisi `storeFile`, `storePassword`, `keyAlias`, `keyPassword`, lalu:
+
+```bash
+cd android
+./gradlew assembleRelease
+# android/app/build/outputs/apk/release/app-release.apk
+```
+
 Pasang di HP (USB debugging aktif):
 
 ```bash

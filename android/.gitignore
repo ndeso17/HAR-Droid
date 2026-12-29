@@ -22,3 +22,7 @@ captures/
 *.pepk
 
 # Model: .tflite di assets sengaja ikut repo (bagian dari APK pengujian).
+
+# Kunci rilis (lokal, jangan di-commit)
+keystore.properties
+keystore/
