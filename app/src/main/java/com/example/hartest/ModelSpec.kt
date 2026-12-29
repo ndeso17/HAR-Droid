@@ -23,6 +23,9 @@ data class ModelSpec(
 }
 
 object Models {
+    /** Posisi model pada urutan spesifikasi (dipakai untuk mengurutkan ringkasan). */
+    fun indexOf(asset: String): Int = all.indexOfFirst { it.asset == asset }.let { if (it < 0) Int.MAX_VALUE else it }
+
     val all = listOf(
         ModelSpec(
             name = "Conv1D float32",

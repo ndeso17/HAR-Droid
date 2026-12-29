@@ -20,7 +20,7 @@ data class UiState(
     val truth: Int = 0,
     val running: Boolean = false,
     val status: String = "Pilih model dan aktivitas, lalu tekan Mulai.",
-    val buffered: Int = 0,
+    val buffers: Int = 0,
     val windows: Int = 0,
     val raw: Int = -1,
     val smoothed: Int = -1,
@@ -30,11 +30,14 @@ data class UiState(
     val gyroHz: Float = 0f,
     val acc: FloatArray = FloatArray(3),
     val sessionWindows: Int = 0,
-    val sessionCorrect: Int = 0,
+    val sessionRawCorrect: Int = 0,
+    val sessionSmoothCorrect: Int = 0,
     val rows: Int = 0,
     val summary: List<SummaryRow> = emptyList(),
     val error: String? = null,
-)
+) {
+    val hasReading: Boolean get() = smoothed >= 0
+}
 
 /**
  * Pemilik sensor, resampler, jendela, runner, dan hitungan sesi.
@@ -52,19 +55,16 @@ class HarController(context: Context) {
     private val store = SessionStore()
 
     private var runner: ModelRunner? = null
-    private var resampler: SensorResampler? = null
-    private var windows = WindowBuffer()
-    private val smoothing = SmoothingHistory()
-    private var tracker: SessionTracker? = null
+    private var pipeline: PipelineState? = null
     private var listening = false
 
     private val listener = object : SensorEventListener {
         override fun onSensorChanged(event: SensorEvent) {
-            val r = resampler ?: return
+            val resampler = pipeline?.resampler ?: return
             val v = event.values
             when (event.sensor.type) {
-                Sensor.TYPE_ACCELEROMETER -> r.addAccelerometer(event.timestamp, v[0], v[1], v[2])
-                Sensor.TYPE_GYROSCOPE -> r.addGyroscope(event.timestamp, v[0], v[1], v[2])
+                Sensor.TYPE_ACCELEROMETER -> resampler.addAccelerometer(event.timestamp, v[0], v[1], v[2])
+                Sensor.TYPE_GYROSCOPE -> resampler.addGyroscope(event.timestamp, v[0], v[1], v[2])
             }
         }
 
@@ -80,6 +80,7 @@ class HarController(context: Context) {
 
     fun selectTruth(truth: Int) = handler.post {
         if (_ui.value.running || truth == _ui.value.truth) return@post
+        closeRunner()
         clearSessionState()
         _ui.update { it.copy(truth = truth, status = "Aktivitas: ${Preprocess.LABELS[truth]}. Tekan Mulai.") }
     }
@@ -106,14 +107,14 @@ class HarController(context: Context) {
             return@post
         }
 
-        clearSessionState()
-        resampler = SensorResampler(::onSample)
+        pipeline = PipelineState(state.truth, ::onWindow, ::onBuffered)
+        showSessionCounters()
         val accelOk = sensorManager.registerListener(listener, accel, Preprocess.SENSOR_DELAY_US, handler)
         val gyroOk = sensorManager.registerListener(listener, gyro, Preprocess.SENSOR_DELAY_US, handler)
         listening = accelOk && gyroOk
         if (!listening) {
             sensorManager.unregisterListener(listener)
-            resampler = null
+            pipeline = null
             closeRunner()
             _ui.update { it.copy(status = "Gagal", error = "Registrasi sensor gagal.") }
             return@post
@@ -129,13 +130,18 @@ class HarController(context: Context) {
 
     fun stop() = handler.post { stopInternal() }
 
+    /**
+     * Reset sesi saat berjalan membuat resampler/jendela/penghalusan baru tanpa
+     * melepas listener, jadi sesi lanjut dengan buffer kosong dan tidak macet.
+     */
     fun resetSession() = handler.post {
-        val running = _ui.value.running
-        clearSessionState()
-        _ui.update {
-            it.copy(
-                status = if (running) "Mengumpulkan 0/${Preprocess.WINDOW_SAMPLES} sampel" else "Sesi direset. Tekan Mulai.",
-            )
+        if (_ui.value.running) {
+            pipeline?.reset()
+            showSessionCounters()
+            _ui.update { it.copy(status = "Mengumpulkan 0/${Preprocess.WINDOW_SAMPLES} sampel") }
+        } else {
+            clearSessionState()
+            _ui.update { it.copy(status = "Sesi direset. Tekan Mulai.") }
         }
     }
 
@@ -158,13 +164,12 @@ class HarController(context: Context) {
         return FileProvider.getUriForFile(app, "${app.packageName}.fileprovider", file)
     }
 
-    private fun onSample(sample: FloatArray) {
-        val window = windows.add(sample)
-        if (window == null) {
-            val n = windows.buffered
-            _ui.update { it.copy(buffered = n, status = "Mengumpulkan $n/${Preprocess.WINDOW_SAMPLES} sampel") }
-            return
-        }
+    private fun onBuffered(count: Int) {
+        _ui.update { it.copy(buffers = count, status = "Mengumpulkan $count/${Preprocess.WINDOW_SAMPLES} sampel") }
+    }
+
+    private fun onWindow(window: FloatArray) {
+        val pipeline = pipeline ?: return
         val runner = runner ?: return
         val result = try {
             runner.infer(Preprocess.normalize(window))
@@ -173,11 +178,10 @@ class HarController(context: Context) {
             stopInternal()
             return
         }
-        val smoothedProbs = smoothing.add(result.probs)
+        val smoothedProbs = pipeline.smoothing.add(result.probs)
         val raw = Preprocess.argmax(result.probs)
         val smoothed = Preprocess.argmax(smoothedProbs)
-        val tracker = tracker ?: return
-        tracker.record(smoothed)
+        pipeline.tracker.record(raw, smoothed)
 
         val accX = channelMean(window, 0)
         val accY = channelMean(window, 1)
@@ -187,31 +191,33 @@ class HarController(context: Context) {
                 timeMillis = System.currentTimeMillis(),
                 modelName = runner.spec.name,
                 modelFile = runner.spec.asset,
-                truth = tracker.truth,
+                truth = pipeline.tracker.truth,
                 rawPrediction = raw,
                 smoothPrediction = smoothed,
-                probs = smoothedProbs,
+                rawProbs = result.probs.copyOf(),
+                smoothProbs = smoothedProbs,
                 latencyMs = result.latencyMs,
                 accX = accX,
                 accY = accY,
                 accZ = accZ,
             ),
         )
-        val n = windows.windowCount
+        val n = pipeline.windows.windowCount
         _ui.update {
             it.copy(
-                buffered = windows.buffered,
+                buffers = pipeline.windows.buffered,
                 windows = n,
                 raw = raw,
                 smoothed = smoothed,
                 probs = smoothedProbs,
                 latencyMs = result.latencyMs,
                 acc = floatArrayOf(accX, accY, accZ),
-                accelHz = resampler?.accelHz() ?: 0f,
-                gyroHz = resampler?.gyroHz() ?: 0f,
+                accelHz = pipeline.resampler.accelHz(),
+                gyroHz = pipeline.resampler.gyroHz(),
                 status = "Berjalan, jendela ke-$n",
-                sessionWindows = tracker.windows,
-                sessionCorrect = tracker.correct,
+                sessionWindows = pipeline.tracker.windows,
+                sessionRawCorrect = pipeline.tracker.rawCorrect,
+                sessionSmoothCorrect = pipeline.tracker.smoothCorrect,
                 rows = store.count(),
                 summary = store.summary(),
             )
@@ -230,14 +236,10 @@ class HarController(context: Context) {
         return if (n == 0) 0f else sum / n
     }
 
-    private fun clearSessionState() {
-        windows = WindowBuffer()
-        smoothing.clear()
-        tracker = SessionTracker(_ui.value.truth)
-        resampler = null
+    private fun showSessionCounters() {
         _ui.update {
             it.copy(
-                buffered = 0,
+                buffers = 0,
                 windows = 0,
                 raw = -1,
                 smoothed = -1,
@@ -247,9 +249,15 @@ class HarController(context: Context) {
                 gyroHz = 0f,
                 acc = FloatArray(3),
                 sessionWindows = 0,
-                sessionCorrect = 0,
+                sessionRawCorrect = 0,
+                sessionSmoothCorrect = 0,
             )
         }
+    }
+
+    private fun clearSessionState() {
+        pipeline = null
+        showSessionCounters()
     }
 
     private fun stopInternal() {
@@ -257,8 +265,8 @@ class HarController(context: Context) {
             sensorManager.unregisterListener(listener)
             listening = false
         }
-        resampler = null
-        val done = windows.windowCount
+        pipeline = null
+        val done = _ui.value.windows
         closeRunner()
         if (_ui.value.running) {
             _ui.update {
