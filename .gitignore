@@ -34,3 +34,7 @@ logs/
 .DS_Store
 Thumbs.db
 *.swp
+
+# Prompt/berkas lokal
+AGENTS.md
+SHA256SUMS.txt
