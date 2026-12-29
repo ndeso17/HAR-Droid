@@ -1,0 +1,4 @@
+Lapisan,Lout,Cin,Cout,Kernel,Parameter Conv1D,Parameter Separable,MAC Conv1D,MAC Separable
+1,128,6,32,7,1376,266,172032,29952
+2,64,32,64,5,10304,2272,655360,141312
+3,32,64,128,3,24704,8512,786432,268288

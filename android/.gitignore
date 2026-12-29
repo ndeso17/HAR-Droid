@@ -1,0 +1,24 @@
+# Gradle / build
+.gradle/
+build/
+app/build/
+.kotlin/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Artefak
+*.apk
+*.aab
+*.ap_
+*.apk.idsig
+*.keystore
+*.jks
+*.p12
+*.pem
+*.pepk
+
+# Model: .tflite di assets sengaja ikut repo (bagian dari APK pengujian).

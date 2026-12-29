@@ -1,0 +1,6 @@
+{
+  "Conv1D float32": "berhasil",
+  "SeparableConv1D float32": "berhasil",
+  "SeparableConv1D 8x8": "berhasil",
+  "SeparableConv1D 16x8": "berhasil, input-output INT16"
+}

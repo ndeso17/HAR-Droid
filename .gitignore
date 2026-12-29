@@ -1,7 +1,7 @@
-# Build
+# Gradle / build (Android ada di android/)
 .gradle/
 build/
-app/build/
+.kotlin/
 local.properties
 *.iml
 .idea/
@@ -9,7 +9,7 @@ captures/
 .externalNativeBuild/
 .cxx/
 
-# Artefak
+# Artefak build
 *.apk
 *.aab
 *.ap_
@@ -20,15 +20,22 @@ captures/
 *.pem
 *.pepk
 
-# Data rekaman / ekspor
+# Data rekaman / ekspor CSV dari aplikasi
 exports/
-*.csv
 *.har.json
 recordings/
 logs/
 
-# Model: .tflite di assets SENGAJA ikut repo (bagian dari aplikasi pengujian).
-# Folder models/ sumber asli juga ikut.
+# Keluaran CSV analisis training SENGAJA ikut repo (results/)
+!results/*.csv
+
+# Python / training
+.venv/
+venv/
+__pycache__/
+*.pyc
+training/data/
+.ipynb_checkpoints/
 
 # OS / editor
 .DS_Store
@@ -37,3 +44,6 @@ Thumbs.db
 
 # Prompt/berkas lokal
 AGENTS.md
+
+# Prompt kerja lokal
+PROMPT_*.md

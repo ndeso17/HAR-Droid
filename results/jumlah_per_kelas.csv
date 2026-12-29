@@ -1,0 +1,7 @@
+Kelas,Jumlah latih,Jumlah uji,fs (Hz),Panjang jendela
+Berjalan,1226,496,50,128
+Naik tangga,1073,471,50,128
+Turun tangga,986,420,50,128
+Duduk,1286,491,50,128
+Berdiri,1374,532,50,128
+Berbaring,1407,537,50,128
