@@ -24,8 +24,8 @@ bantuan AI wajib dinyatakan pada laporan.
 ├── SHA256SUMS.txt                 # checksum empat model
 ├── android/                       # proyek Android (Gradle)
 │   ├── app/src/main/assets/       # salinan 4 model untuk APK
-│   ├── app/src/main/java/com/example/hartest/
-│   ├── app/src/test/java/com/example/hartest/
+│   ├── app/src/main/java/dev/s1tiuhn/hartest/
+│   ├── app/src/test/java/dev/s1tiuhn/hartest/
 │   ├── build.gradle.kts
 │   ├── settings.gradle.kts
 │   ├── gradle.properties

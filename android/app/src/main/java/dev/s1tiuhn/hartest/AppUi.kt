@@ -1,4 +1,4 @@
-package com.example.hartest
+package dev.s1tiuhn.hartest
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background

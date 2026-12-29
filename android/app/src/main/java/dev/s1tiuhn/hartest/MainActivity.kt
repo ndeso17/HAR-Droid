@@ -1,4 +1,4 @@
-package com.example.hartest
+package dev.s1tiuhn.hartest
 
 import android.content.Intent
 import android.os.Bundle

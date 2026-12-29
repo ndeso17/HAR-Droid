@@ -1,4 +1,4 @@
-package com.example.hartest
+package dev.s1tiuhn.hartest
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme

@@ -1,4 +1,4 @@
-package com.example.hartest
+package dev.s1tiuhn.hartest
 
 import android.content.Context
 import android.util.Log

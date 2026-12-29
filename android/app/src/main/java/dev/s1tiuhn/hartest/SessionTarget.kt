@@ -1,4 +1,4 @@
-package com.example.hartest
+package dev.s1tiuhn.hartest
 
 /**
  * Target jumlah jendela per sesi. Semua sesi harus lengkap tepat pada target

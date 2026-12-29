@@ -1,4 +1,4 @@
-package com.example.hartest
+package dev.s1tiuhn.hartest
 
 /**
  * Spesifikasi sinyal dan praproses. Sama persis untuk keempat model.

@@ -1,4 +1,4 @@
-package com.example.hartest
+package dev.s1tiuhn.hartest
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

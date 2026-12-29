@@ -1,4 +1,4 @@
-package com.example.hartest
+package dev.s1tiuhn.hartest
 
 /** Penghalusan: rata-rata probabilitas 5 jendela terakhir. */
 class SmoothingHistory(private val depth: Int = 5) {

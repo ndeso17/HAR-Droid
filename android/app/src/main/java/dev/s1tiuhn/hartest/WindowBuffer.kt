@@ -1,4 +1,4 @@
-package com.example.hartest
+package dev.s1tiuhn.hartest
 
 /**
  * Penampung sampel 50 Hz. Mengeluarkan jendela 128 sampel, lalu menyisakan 64

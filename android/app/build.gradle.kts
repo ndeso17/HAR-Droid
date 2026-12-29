@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.hartest"
+    namespace = "dev.s1tiuhn.hartest"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.hartest"
+        applicationId = "dev.s1tiuhn.hartest"
         minSdk = 24
         targetSdk = 36
         versionCode = 1

@@ -1,4 +1,4 @@
-package com.example.hartest
+package dev.s1tiuhn.hartest
 
 enum class NumType { FLOAT32, INT8, INT16 }
 

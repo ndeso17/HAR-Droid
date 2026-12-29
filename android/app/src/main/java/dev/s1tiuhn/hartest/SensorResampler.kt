@@ -1,4 +1,4 @@
-package com.example.hartest
+package dev.s1tiuhn.hartest
 
 /**
  * Resampling dua sensor ke kisi waktu seragam 50 Hz memakai timestamp event
