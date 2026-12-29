@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -20,26 +21,31 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = true
-            isAppearanceLightNavigationBars = true
-        }
         controller = HarController(applicationContext)
         setContent {
+            val dark = isSystemInDarkTheme()
+            LaunchedEffect(dark) {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
             val ui by controller.ui.collectAsState()
-            LaunchedEffect(ui.running) {
-                if (ui.running) {
+            LaunchedEffect(ui.busy) {
+                if (ui.busy) {
                     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 } else {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 }
             }
-            MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
+            HarTheme {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     HarApp(
                         ui = ui,
                         onSelectModel = controller::selectModel,
                         onSelectTruth = controller::selectTruth,
+                        onTargetChange = controller::setTargetInput,
+                        onTargetStep = controller::bumpTarget,
                         onStart = controller::start,
                         onStop = controller::stop,
                         onResetSession = controller::resetSession,
