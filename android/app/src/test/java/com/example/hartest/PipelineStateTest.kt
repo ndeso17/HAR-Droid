@@ -1,12 +1,13 @@
 package com.example.hartest
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Memastikan reset sesi saat berjalan tidak membuat sesi macet: resampler
- * dibuat baru, jadi sampel berikutnya tetap diproses dan jendela baru muncul.
+ * Memastikan pencatatan berhenti tepat pada target dan reset sesi saat berjalan
+ * tidak membuat sesi macet.
  */
 class PipelineStateTest {
 
@@ -22,9 +23,44 @@ class PipelineStateTest {
     }
 
     @Test
+    fun `jendela berhenti tepat pada target custom`() {
+        var emitted = 0
+        val pipeline = PipelineState(truth = 4, target = 3, onWindow = { emitted++ })
+        // 10 detik @100 Hz = 500 sampel grid 50 Hz; tanpa batas akan 7 jendela
+        feed(pipeline, 10.0f)
+        assertEquals("tepat 3 jendela", 3, emitted)
+        assertEquals(3, pipeline.windows.windowCount)
+        assertEquals(3, pipeline.emitted)
+        assertTrue(pipeline.complete)
+
+        // sampel tambahan tidak boleh menambah jendela
+        feed(pipeline, 10.0f)
+        assertEquals(3, emitted)
+        assertEquals(3, pipeline.windows.windowCount)
+    }
+
+    @Test
+    fun `target 20 menghasilkan 20 jendela dan sisa sampel dibuang`() {
+        var emitted = 0
+        val pipeline = PipelineState(truth = 0, target = 20, onWindow = { emitted++ })
+        feed(pipeline, 60f) // 6000 sampel grid, cukup untuk 93 jendela
+        assertEquals(20, emitted)
+        assertEquals(20, pipeline.windows.windowCount)
+        assertTrue(pipeline.complete)
+    }
+
+    @Test
+    fun `sesi yang berhenti sebelum target ditandai tidak lengkap`() {
+        val pipeline = PipelineState(truth = 4, target = 20, onWindow = {})
+        feed(pipeline, 5f)
+        assertTrue(pipeline.emitted in 1..19)
+        assertFalse(pipeline.complete)
+    }
+
+    @Test
     fun `reset saat berjalan melanjutkan sesi dengan buffer kosong`() {
         var windowsSeen = 0
-        val pipeline = PipelineState(truth = 4, onWindow = { windowsSeen++ })
+        val pipeline = PipelineState(truth = 4, target = 20, onWindow = { windowsSeen++ })
         feed(pipeline, 3.0f)
         assertTrue("sesi pertama harus menghasilkan jendela", windowsSeen > 0)
         assertTrue("jendela harus tercatat", pipeline.windows.windowCount > 0)
@@ -37,8 +73,8 @@ class PipelineStateTest {
         assertEquals(0, pipeline.windows.buffered)
         assertEquals(0, pipeline.tracker.windows)
         assertEquals(0, pipeline.smoothing.size)
+        assertEquals(0, pipeline.emitted)
 
-        // Setelah reset, sampel baru tetap diproses dan jendela muncul lagi.
         val before = windowsSeen
         feed(pipeline, 4.0f)
         assertTrue("setelah reset sesi harus tetap menghasilkan jendela", windowsSeen > before)
@@ -47,7 +83,7 @@ class PipelineStateTest {
 
     @Test
     fun `reset tidak mencampur jendela lama`() {
-        val pipeline = PipelineState(truth = 0, onWindow = {})
+        val pipeline = PipelineState(truth = 0, target = 20, onWindow = {})
         feed(pipeline, 3.0f) // 3 detik @100 Hz -> 150 sampel grid -> 1 jendela
         assertEquals(1, pipeline.windows.windowCount)
 
