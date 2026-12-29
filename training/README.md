@@ -1,4 +1,4 @@
-# Training dan Kuantisasi Model HAR
+# Training dan kuantisasi model HAR
 
 Folder ini berisi kode untuk melatih model klasifikasi aktivitas 1D CNN
 dari dataset UCI HAR, mengubahnya menjadi depthwise separable

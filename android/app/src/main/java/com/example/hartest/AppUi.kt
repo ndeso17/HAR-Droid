@@ -107,7 +107,7 @@ fun HarApp(
                     Column {
                         Text("HAR Field Test", fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         Text(
-                            "${ui.model.name} · target ${ui.target?.toString() ?: "—"} jendela",
+                            "${ui.model.name} · target ${ui.target?.toString() ?: "-"} jendela",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -413,7 +413,7 @@ private fun TargetSection(ui: UiState, onTargetChange: (String) -> Unit, onTarge
                         if (ui.targetValid) {
                             "≈ ${decD(ui.durationSeconds ?: 0.0, 2)} detik per sesi"
                         } else {
-                            "1–${SessionTarget.MAX} jendela"
+                            "1 sampai ${SessionTarget.MAX} jendela"
                         },
                         fontSize = 12.sp,
                     )
@@ -448,7 +448,7 @@ private fun CountdownCard(ui: UiState) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text("Bersiap — pasang HP di pinggang", fontSize = 14.sp)
+            Text("Bersiap. Pasang HP di pinggang", fontSize = 14.sp)
             Text(
                 "${ui.countdownLeft}",
                 fontSize = 64.sp,
@@ -482,7 +482,7 @@ private fun PredictionCard(ui: UiState) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                "Mentah jendela terakhir: " + (if (ui.raw >= 0) Preprocess.LABELS[ui.raw] else "—"),
+                "Mentah jendela terakhir: " + (if (ui.raw >= 0) Preprocess.LABELS[ui.raw] else "-"),
                 fontSize = 16.sp,
             )
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
@@ -536,12 +536,12 @@ private fun OrientationCard(ui: UiState) {
     val upright = ui.truth in Preprocess.UPRIGHT
     val (color, message) = when {
         !ui.hasReading -> MaterialTheme.colorScheme.onSurfaceVariant to
-            "Menunggu data — indikator aktif saat hitung mundur dan sesi berjalan"
+            "Menunggu data. Indikator aktif saat hitung mundur dan sesi berjalan"
         !upright -> MaterialTheme.colorScheme.onSurfaceVariant to "Orientasi tidak dicek untuk aktivitas ini"
         level == Orientation.Level.READY -> Green to "Orientasi siap (acc_x ≥ 0,80 g, |acc_z| ≤ 0,35 g)"
         level == Orientation.Level.WRONG -> MaterialTheme.colorScheme.error to
             "Putar HP, bagian atas menghadap kiri dan layar menghadap keluar"
-        else -> Amber to "Orientasi kurang tegak (acc_x 0,60–0,80 g atau |acc_z| > 0,35 g)"
+        else -> Amber to "Orientasi kurang tegak (acc_x 0,60 sampai 0,80 g atau |acc_z| > 0,35 g)"
     }
 
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -612,17 +612,17 @@ private fun ProgressCard(ui: UiState) {
                 "Benar (terhaluskan)",
                 "${ui.sessionSmoothCorrect}/${ui.sessionWindows} (${pctOf(ui.sessionSmoothCorrect, ui.sessionWindows)})",
             )
-            InfoRow("Sisa waktu perkiraan", if (ui.running) "${decD(ui.remainingSeconds, 1)} detik" else "—")
+            InfoRow("Sisa waktu perkiraan", if (ui.running) "${decD(ui.remainingSeconds, 1)} detik" else "-")
             InfoRow("Latensi terakhir", "${dec(ui.latencyMs, 1)} ms")
             InfoRow("Sampling", "acc ${dec(ui.accelHz, 1)} Hz · giro ${dec(ui.gyroHz, 1)} Hz")
-            InfoRow("Status sesi", if (ui.sessionComplete) "lengkap" else if (ui.sessionWindows > 0) "tidak lengkap" else "—")
+            InfoRow("Status sesi", if (ui.sessionComplete) "lengkap" else if (ui.sessionWindows > 0) "tidak lengkap" else "-")
             InfoRow("Baris catatan", "${ui.rows}")
         }
     }
 }
 
 private fun pctOf(correct: Int, total: Int): String =
-    if (total == 0) "—" else dec(100f * correct / total, 1) + "%"
+    if (total == 0) "-" else dec(100f * correct / total, 1) + "%"
 
 @Composable
 private fun InfoRow(label: String, value: String) {
@@ -672,8 +672,8 @@ private fun SummaryTab(ui: UiState, onExport: () -> Unit, onResetSummary: () -> 
 private fun ChecklistSection(ui: UiState) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader(
-            "Daftar periksa protokol 4 model × 6 aktivitas",
-            "Target ${ui.target?.toString() ?: "—"} jendela per sesi",
+            "Daftar periksa protokol 4 model x 6 aktivitas",
+            "Target ${ui.target?.toString() ?: "-"} jendela per sesi",
         )
         if (ui.checklist.isEmpty()) {
             Card(modifier = Modifier.fillMaxWidth()) {
@@ -727,7 +727,7 @@ private fun SummarySection(ui: UiState) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader(
             "Perbandingan per model",
-            "Hanya sesi lengkap dengan target ${ui.target?.toString() ?: "—"} jendela",
+            "Hanya sesi lengkap dengan target ${ui.target?.toString() ?: "-"} jendela",
         )
         if (ui.summary.isEmpty()) {
             Card(modifier = Modifier.fillMaxWidth()) {
@@ -783,8 +783,8 @@ private fun GuideTab() {
         GuideCard("Cara memasang HP") {
             Text(
                 "1. HP di pinggang (sabuk), tegak.\n" +
-                    "2. Panah atas HP → menghadap KIRI.\n" +
-                    "3. Layar HP → menghadap KELUAR (menjauhi badan).\n" +
+                    "2. Panah atas HP menghadap kiri.\n" +
+                    "3. Layar HP menghadap keluar, menjauhi badan.\n" +
                     "4. Setelah menekan Mulai, ada hitung mundur 5 detik untuk memasang HP " +
                     "dan membuang gerakan transisi. Perekaman dimulai dari buffer kosong.",
                 fontSize = 14.sp,
@@ -795,8 +795,8 @@ private fun GuideTab() {
             Text(
                 "Target Berdiri (data latih): x +1,00 g · y -0,16 g · z -0,03 g.\n" +
                     "Hijau: acc_x ≥ 0,80 g dan |acc_z| ≤ 0,35 g.\n" +
-                    "Kuning: acc_x 0,60–0,80 g atau |acc_z| 0,35–0,60 g.\n" +
-                    "Merah: acc_x < 0,60 g (termasuk negatif) — HP belum tegak, hasil tidak sah.\n" +
+                    "Kuning: acc_x 0,60 sampai 0,80 g atau |acc_z| 0,35 sampai 0,60 g.\n" +
+                    "Merah: acc_x < 0,60 g (termasuk negatif). HP belum tegak, hasil tidak sah.\n" +
                     "Aktivitas Duduk dan Berbaring tidak diwarnai merah karena acc_x kecil itu normal.",
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -809,7 +809,7 @@ private fun GuideTab() {
                     "berurutan tanpa mengubah posisi HP, lalu lanjut aktivitas berikutnya.\n\n" +
                     "Contoh: Berdiri 20 jendela untuk Conv1D float32, Separable float32, " +
                     "Separable 8x8, Separable 16x8; setelah itu Berjalan untuk keempat model, " +
-                    "dan seterusnya sampai 4 × 6 = 24 sesi lengkap. Daftar periksa di tab " +
+                    "dan seterusnya sampai 4 x 6 = 24 sesi lengkap. Daftar periksa di tab " +
                     "Ringkasan menandai kombinasi yang belum lengkap.",
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -817,11 +817,11 @@ private fun GuideTab() {
         }
         GuideCard("Empat model yang dibandingkan") {
             Text(
-                "1. Conv1D float32 — model dasar, input/output float32, berkas terbesar.\n" +
-                    "2. Separable float32 — depthwise separable convolution, float32, jauh lebih kecil.\n" +
-                    "3. Separable 8x8 — bobot dan aktivasi INT8; input dinormalisasi lalu dikuantisasi " +
+                "1. Conv1D float32: model dasar, input/output float32, berkas terbesar.\n" +
+                    "2. Separable float32: depthwise separable convolution, float32, jauh lebih kecil.\n" +
+                    "3. Separable 8x8: bobot dan aktivasi INT8; input dinormalisasi lalu dikuantisasi " +
                     "ke INT8 (skala 0,077849, zero point -23).\n" +
-                    "4. Separable 16x8 — bobot INT8, aktivasi INT16 (skala input 0,0003053, zero point 0).\n\n" +
+                    "4. Separable 16x8: bobot INT8, aktivasi INT16 (skala input 0,0003053, zero point 0).\n\n" +
                     "Keempatnya memakai sinyal dan praproses yang sama: 50 Hz, jendela 128 sampel, " +
                     "geser 64, kanal acc_x, acc_y, acc_z, gyro_x, gyro_y, gyro_z.",
                 fontSize = 14.sp,

@@ -1,13 +1,14 @@
-# HAR-Droid — Pengujian Lapangan 1D CNN pada UCI HAR
+# HAR-Droid: pengujian lapangan 1D CNN pada UCI HAR
 
-Repo ini berisi satu paket lengkap untuk tugas klasifikasi aktivitas manusia
-(Human Activity Recognition) dengan 1D CNN pada dataset UCI HAR:
+Repo ini berisi kode pelatihan, empat model hasil kuantisasi, gambar dan tabel
+keluaran, serta aplikasi Android untuk tugas klasifikasi aktivitas manusia
+(Human Activity Recognition) dengan 1D CNN pada dataset UCI HAR.
 
-- `training/` — kode pelatihan dan kuantisasi (notebook + skrip Python).
-- `models/` — empat model `.tflite` hasil training/kuantisasi, sumber tunggal.
-- `figures/` dan `results/` — gambar dan tabel keluaran training.
-- `docs/` — dokumen hasil training/kuantisasi dan panduan pengujian di HP.
-- `android/` — aplikasi Android pengujian lapangan (Kotlin, Jetpack Compose).
+- `training/`: kode pelatihan dan kuantisasi (notebook dan skrip Python).
+- `models/`: empat model `.tflite` hasil training, dipakai sebagai sumber tunggal.
+- `figures/` dan `results/`: gambar dan tabel keluaran training.
+- `docs/`: hasil training/kuantisasi dan panduan pengujian di HP.
+- `android/`: aplikasi Android pengujian lapangan (Kotlin, Jetpack Compose).
 
 Aplikasi memuat keempat model, menjalankan satu model per sesi, memakai
 protokol uji tetap (jumlah jendela per sesi sama untuk semua model), mencatat
@@ -109,11 +110,11 @@ Aplikasi tidak meminta izin runtime.
 
 1. Pasang HP di pinggang, bagian atas HP menghadap kiri, layar menghadap keluar.
 2. Pilih model, aktivitas sebenarnya, dan target jendela (chip 10/20/30/50 atau
-   angka custom 1–500; bawaan 20 = ±26,88 detik).
+   angka custom 1 sampai 500; bawaan 20 = ±26,88 detik).
 3. Tekan **Mulai**; ada hitung mundur 5 detik, lalu perekaman berjalan dan
    **berhenti otomatis tepat pada target**.
 4. Ulangi untuk keempat model dengan target yang sama, lalu cek daftar periksa
-   4 model × 6 aktivitas di tab Ringkasan.
+   4 model x 6 aktivitas di tab Ringkasan.
 5. Ekspor CSV dari tab Ringkasan.
 
 Panduan lengkap (orientasi, target `acc`, urutan uji adil, kolom CSV):
@@ -121,10 +122,10 @@ Panduan lengkap (orientasi, target `acc`, urutan uji adil, kolom CSV):
 
 ## Dokumen
 
-- [`training/README.md`](training/README.md) — metode, dataset, keluaran.
-- [`docs/HASIL_TRAINING_DAN_KUANTISASI.md`](docs/HASIL_TRAINING_DAN_KUANTISASI.md)
-  — tabel empat model, temuan kuantisasi, keterbatasan.
-- [`docs/PANDUAN_PENGUJIAN_HP.md`](docs/PANDUAN_PENGUJIAN_HP.md) — protokol uji
+- [`training/README.md`](training/README.md): metode, dataset, keluaran.
+- [`docs/HASIL_TRAINING_DAN_KUANTISASI.md`](docs/HASIL_TRAINING_DAN_KUANTISASI.md):
+  tabel empat model, temuan kuantisasi, keterbatasan.
+- [`docs/PANDUAN_PENGUJIAN_HP.md`](docs/PANDUAN_PENGUJIAN_HP.md): protokol uji
   tetap dan cara ekspor CSV.
 
 ## Catatan integritas

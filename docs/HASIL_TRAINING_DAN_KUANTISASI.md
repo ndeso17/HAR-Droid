@@ -1,4 +1,4 @@
-# Hasil Training dan Kuantisasi
+# Hasil training dan kuantisasi
 
 Dokumen ini merangkum keluaran pipeline training. Angka di bawah berasal
 dari eksekusi verifikasi pipeline dan harus diganti atau dikonfirmasi

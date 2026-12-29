@@ -1,4 +1,4 @@
-# Panduan Pengujian di HP
+# Panduan pengujian di HP
 
 Panduan ini menetapkan cara memasang HP, target orientasi, protokol uji tetap
 dengan jumlah jendela yang sama untuk setiap model, dan cara mengekspor hasil.
@@ -33,7 +33,7 @@ terakhir (atau 50 sampel terakhir saat hitung mundur):
 | Warna | Syarat | Teks |
 |---|---|---|
 | Hijau | `acc_x >= 0,80 g` dan `|acc_z| <= 0,35 g` | Orientasi siap |
-| Kuning | `acc_x` 0,60–0,80 g, atau `|acc_z|` 0,35–0,60 g | Orientasi kurang tegak |
+| Kuning | `acc_x` 0,60 sampai 0,80 g, atau `|acc_z|` 0,35 sampai 0,60 g | Orientasi kurang tegak |
 | Merah | `acc_x < 0,60 g` (termasuk negatif) | Putar HP, bagian atas menghadap kiri dan layar menghadap keluar |
 
 Syarat memakai `acc_x` bertanda, bukan nilai mutlaknya: HP yang berbaring di
@@ -49,7 +49,7 @@ pada orientasi salah tidak sah, sekalipun modelnya benar.
 Jumlah jendela per sesi diatur di tab Uji:
 
 - Chip cepat: 10, 20, 30, 50 jendela.
-- Kolom custom: angka bebas 1–500, dengan tombol kurang/tambah.
+- Kolom custom: angka bebas 1 sampai 500, dengan tombol kurang dan tambah.
 - Nilai bawaan 20 jendela; nilai terakhir diingat untuk sesi berikutnya.
 - Perkiraan durasi: `2,56 + (target - 1) x 1,28` detik. Untuk 20 jendela
   hasilnya 26,88 detik.
@@ -96,7 +96,7 @@ yang sedang dipilih. Semua 24 sel harus hijau sebelum angka dipakai di laporan.
 
 ## 5. Mengekspor CSV
 
-1. Tab Ringkasan → **Ekspor CSV**.
+1. Buka tab Ringkasan, lalu tekan **Ekspor CSV**.
 2. Pilih aplikasi tujuan (Drive, email, chat). Berkas ditulis ke cache
    aplikasi lalu dibagikan; tidak perlu izin penyimpanan.
 3. Kolom CSV (26 kolom):
@@ -114,12 +114,12 @@ yang sedang dipilih. Semua 24 sel harus hijau sebelum angka dipakai di laporan.
   ulang pipeline training.
 - Nyatakan penggunaan bantuan AI pada laporan sesuai ketentuan kampus.
 - Jangan mengklaim akurasi lapangan dari sesi HP diam di meja; sesi seperti itu
-  hanya menguji jalur teknis sensor → model → CSV.
+  hanya menguji jalur teknis sensor, model, lalu CSV.
 
 ## 7. Batasan yang sudah diketahui
 
-- Diuji pada satu perangkat (moto g57 power, Android 16, arm64-v8a); belum
-  diuji pada Android 7–15 maupun arsitektur lain.
+- Diuji pada satu perangkat (moto g57 power, Android 16, arm64-v8a). Belum
+  diuji pada Android 7 sampai 15 maupun arsitektur lain.
 - Latensi diukur hanya di sekitar `interpreter.run`, belum termasuk praproses.
 - Celah data sensor lebih dari ±0,5 detik tetap diinterpolasi linear; bagian itu
   bukan data nyata.
