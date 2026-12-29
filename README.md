@@ -35,10 +35,11 @@ tangga, 3 Duduk, 4 Berdiri, 5 Berbaring`.
 │       │   │   ├── WindowBuffer.kt       # jendela 128, geser 64
 │       │   │   ├── Quant.kt              # kuantisasi/dekuantisasi
 │       │   │   ├── ModelSpec.kt          # metadata + ekspektasi tiap model
+│       │   │   ├── Orientation.kt        # ambang status orientasi HP
 │       │   │   ├── ModelRunner.kt        # runner float32/INT8/INT16
 │       │   │   └── Session.kt            # penghalusan, hitungan sesi, CSV
 │       │   └── res/                      # tema, string, file_paths
-│       └── test/java/com/example/hartest/ # 27 unit test JVM
+│       └── test/java/com/example/hartest/ # 34 unit test JVM
 ├── models/                               # berkas model sumber + SHA256SUMS.txt
 ├── gradle/ + gradlew                     # wrapper Gradle 8.14.5
 └── README.md
@@ -102,14 +103,53 @@ salin berkas baru ke `app/src/main/assets/` dengan nama yang sama.
   tipe, skala, atau zero point meleset, model ditolak dan pesan galat tampil di
   layar.
 
+## Tampilan
+
+Satu layar Compose Material 3 dengan `Scaffold`: `TopAppBar` "HAR Field Test" di
+atas (konten tidak masuk area status bar) dan bar aksi tetap di bawah (tidak
+masuk area navigation bar). Isi layar, dari atas ke bawah:
+
+1. **Model** — grid 2×2 berisi nama model dan ukuran satu desimal
+   (`151,8 KB`, `53,9 KB`, `28,9 KB`, `33,3 KB`). Kartu terpilih diberi border
+   dan label "Aktif"; kartu terkunci (redup) selama sesi berjalan.
+2. **Aktivitas sebenarnya** — chip 6 label, terkunci selama sesi berjalan.
+3. **Prediksi** — kartu menonjol: prediksi terhaluskan 40 sp, prediksi mentah
+   jendela terakhir, dan status pengumpulan/berjalan.
+4. **Probabilitas terhaluskan** — 6 batang dengan kolom persen lebar tetap rata
+   kanan, jadi nilai `100%` tidak terpotong.
+5. **Orientasi HP** — status berwarna (hijau/kuning/merah/netral), nilai `acc`
+   rata-rata, target Berdiri dari data latih, dan petunjuk pemasangan.
+6. **Sesi berjalan** — model + aktivitas, jumlah jendela, benar mentah, benar
+   terhaluskan, latensi terakhir, laju sampling, jumlah baris catatan.
+7. **Ringkasan perbandingan** — satu kartu per model, tiap aktivitas satu baris
+   (jendela, benar mentah, benar terhaluskan, latensi rata-rata), urut sesuai
+   urutan model pada spesifikasi.
+
+Bar bawah memuat **Mulai**/**Berhenti** (target sentuh 52 dp) serta **Reset
+sesi**, **Ekspor CSV**, **Reset ringkasan**. Tiga `@Preview` Compose
+(`PreviewIdle`, `PreviewRunning`, `PreviewSummary`) memungkinkan pemeriksaan
+tampilan di Android Studio tanpa sensor.
+
 ## Orientasi HP
 
 HP di pinggang, bagian atas HP menghadap kiri, layar menghadap keluar. Untuk
-aktivitas tegak, `acc_x` harus mendekati **+1 g**. Layar menampilkan
-`acc_x/acc_y/acc_z` rata-rata jendela terakhir; bila aktivitas sebenarnya tegak
-(Berjalan, Naik tangga, Turun tangga, Berdiri) tetapi `|acc_x| < 0,6 g`,
-aplikasi menampilkan peringatan bahwa orientasi kemungkinan tidak sama dengan
-data latih.
+aktivitas tegak, `acc_x` harus mendekati **+1 g**.
+
+Kartu "Orientasi HP" menampilkan `acc_x/acc_y/acc_z` rata-rata jendela terakhir,
+target Berdiri dari data latih (`x +1,00 g, y -0,16 g, z -0,03 g`), dan status
+berwarna. Pemeriksaan hanya berlaku untuk aktivitas tegak (Berjalan, Naik
+tangga, Turun tangga, Berdiri) — untuk Duduk dan Berbaring statusnya netral
+"Orientasi tidak dicek untuk aktivitas ini":
+
+| Status | Syarat | Teks |
+|---|---|---|
+| Hijau | `acc_x >= 0,80 g` dan `|acc_z| <= 0,35 g` | Orientasi siap |
+| Kuning | `acc_x` 0,60–0,80 g, atau `|acc_z|` 0,35–0,60 g | Orientasi kurang tegak |
+| Merah | `acc_x < 0,60 g` (termasuk negatif) | Putar HP, bagian atas menghadap kiri dan layar menghadap keluar |
+
+Syarat memakai `acc_x` bertanda, bukan nilai mutlaknya: HP di meja memberi
+`acc_x` = -0,65…-0,79 g dan memang harus berstatus merah untuk aktivitas tegak.
+Ambang dan perilaku ini dikunci oleh `OrientationTest`.
 
 ## Cara melakukan sesi pengujian
 
@@ -122,7 +162,9 @@ data latih.
 5. Ganti model, ulangi aktivitas yang sama. Catatan sesi model sebelumnya tetap
    tersimpan; ringkasan perbandingan bertambah.
 6. **Reset sesi** mengosongkan hitungan sesi berjalan (buffer sensor, riwayat
-   penghalusan, jumlah jendela) tanpa menghapus ringkasan.
+   penghalusan, jumlah jendela) tanpa menghapus ringkasan. Bisa ditekan saat sesi
+   berjalan: resampler dibuat baru, listener sensor tetap terdaftar, jadi sesi
+   lanjut dari 0/128 dan tetap menghasilkan jendela (`PipelineStateTest`).
 7. **Reset ringkasan** meminta konfirmasi lalu menghapus seluruh catatan sesi.
 
 Mengganti model menutup interpreter lama, mengosongkan buffer sensor, riwayat
@@ -136,9 +178,14 @@ Tombol **Ekspor CSV** menulis berkas ke cache aplikasi
 
 ```text
 waktu, model, berkas_model, aktivitas_sebenarnya, prediksi_mentah,
-prediksi_terhaluskan, p_berjalan..p_berbaring (6 kolom), latensi_ms,
-acc_x_g, acc_y_g, acc_z_g
+prediksi_terhaluskan, p_mentah_berjalan..p_mentah_berbaring (6 kolom),
+p_terhaluskan_berjalan..p_terhaluskan_berbaring (6 kolom), latensi_ms,
+acc_x_g, acc_y_g, acc_z_g      → total 22 kolom
 ```
+
+Probabilitas mentah (keluaran interpreter untuk jendela terakhir) dan
+probabilitas terhaluskan (rata-rata 5 jendela) disimpan terpisah, jadi hasil per
+jendela bisa dianalisis ulang tanpa perlu menjalankan ulang sesi.
 
 Simpan/unggah berkas lewat aplikasi tujuan (Drive, email, chat) karena direktori
 cache bisa dibersihkan sistem.
@@ -159,12 +206,14 @@ hanya model yang diganti. Contoh untuk durasi 30 detik:
 
 Lakukan satu sesi per pasangan model+aktivitas, berhenti di antara sesi, dan
 jangan mengganti posisi/orientasi HP di tengah rangkaian. Ringkasan
-perbandingan akan berisi jumlah jendela, jendela benar, persentase benar,
-rata-rata latensi, dan ukuran berkas per pasangan model+aktivitas.
+perbandingan berisi jumlah jendela, jendela benar mentah, jendela benar
+terhaluskan, persentase keduanya, rata-rata latensi, dan ukuran berkas per
+pasangan model+aktivitas, diurutkan mengikuti urutan model pada spesifikasi
+(Conv1D float32, Separable float32, Separable 8x8, Separable 16x8).
 
 ## Pengujian yang sudah dilakukan
 
-1. `./gradlew testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**, 27 unit
+1. `./gradlew testDebugUnitTest assembleDebug` → **BUILD SUCCESSFUL**, 34 unit
    test lulus:
    - `PreprocessTest` (5): konversi m/s²→g, normalisasi per kanal, validasi
      ukuran, argmax.
@@ -209,12 +258,20 @@ APK dipasang dengan `adb install -r` (sukses). Emulator tidak dipakai.
   dan prediksi mentah vs terhaluskan tampil.
 - Latensi rata-rata per model dari ringkasan aplikasi: Conv1D float32 0,9 ms,
   Separable float32 0,8 ms, Separable 8x8 0,6 ms, Separable 16x8 3,3 ms.
-- Peringatan orientasi aktif saat HP diletakkan di meja dengan aktivitas
-  sebenarnya "Berdiri" (`acc_x` = -0,79 g, jadi `|acc_x| > 0,6`; pada sesi
-  lain `acc_x` = -0,33 g dan peringatan muncul) — jalur peringatan terbukti.
+- Indikator orientasi diuji dengan HP sungguhan dalam dua keadaan:
+  - HP berbaring (acc `x -0,65 g, y 0,01 g, z 0,76 g`) + ground truth **Berdiri**
+    → status **merah** "Putar HP, bagian atas menghadap kiri dan layar
+    menghadap keluar", plus catatan bahwa prediksi kemungkinan tidak valid.
+  - HP berbaring + ground truth **Berbaring** → status netral "Orientasi tidak
+    dicek untuk aktivitas ini" (tidak merah, sesuai syarat).
+- **Reset sesi saat sesi berjalan** ditekan: hitungan turun ke 0 jendela lalu
+  naik lagi (5 → 35 → 69 jendela pada sesi yang sama), artinya listener sensor
+  tetap terpasang dan sesi tidak macet. Baris ringkasan sesi sebelumnya tetap
+  utuh.
 - Pemilih model/aktivitas terkunci saat sesi berjalan (tombol Mulai nonaktif).
-- CSV 132 baris berhasil ditulis ke `cacheDir/exports/` dan tombol Ekspor
-  membuka chooser berbagi Android; header 16 kolom diverifikasi dari berkas.
+- CSV 204 baris berhasil ditulis ke `cacheDir/exports/` dan tombol Ekspor
+  membuka chooser berbagi Android; header **22 kolom** diverifikasi dari berkas
+  (`p_mentah_*` dan `p_terhaluskan_*`).
 - Dialog konfirmasi "Hapus ringkasan?" muncul dan bisa dibatalkan.
 
 Catatan penting: semua sesi di atas dilakukan dengan HP **diam di meja**, jadi
@@ -231,14 +288,15 @@ pada tabel urutan pengujian di atas.
   model.
 - Hanya diuji pada satu perangkat (moto g57 power, Android 16, arm64-v8a).
   Belum diuji di Android 7–15 (minSdk 24) maupun arsitektur lain.
-- Akurasi sesi dihitung dari prediksi **terhaluskan** (rata-rata 5 jendela);
-  prediksi mentah tetap tampil di layar dan di CSV.
+- Akurasi sesi dihitung dua kali: **benar mentah** (prediksi jendela terakhir)
+  dan **benar terhaluskan** (rata-rata 5 jendela). Keduanya tampil di kartu sesi
+  dan ringkasan, tidak ada angka "benar" tanpa keterangan dasarnya.
 - Celah data sensor lebih dari ±0,5 detik tetap diinterpolasi linear; bagian itu
   bukan data nyata.
 - Nilai ternormalisasi yang melebihi rentang kuantisasi di-clamp, sehingga
   sampel ekstrem pada model 8x8/16x8 bisa kehilangan sebagian informasi.
-- CSV memuat 6 probabilitas hasil penghalusan; probabilitas mentah tidak
-  disimpan per baris (label prediksi mentah tetap ada).
+- CSV menyimpan 6 probabilitas mentah dan 6 probabilitas terhaluskan per baris
+  (22 kolom total).
 - Layar dikunci portrait agar orientasi HP konsisten dengan data latih.
 - Latensi diukur hanya di sekitar `interpreter.run`, bukan termasuk praproses.
 - Ringkasan hanya ada di memori proses; hilang bila aplikasi dimatikan kecuali
